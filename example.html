@@ -1,45 +1,68 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<!doctype html>
+<html lang="en">
 <head>
-	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-	<title>Tag Editor - example</title>
-
-	<link href="css/reset.css" rel="stylesheet" type="text/css" />
-	<link href="css/master.css" rel="stylesheet" type="text/css" />
-	<link href="css/jquery-ui/jquery.ui.autocomplete.custom.css" rel="stylesheet" type="text/css"  />
-
-	<script src="js/jquery/jquery-1.4.2.min.js" type="text/javascript" charset="utf-8"></script>
-	<script src="js/jquery-ui/jquery-ui-1.8.core-and-interactions.min.js" type="text/javascript" charset="utf-8"></script>
-	<script src="js/jquery-ui/jquery-ui-1.8.autocomplete.min.js" type="text/javascript" charset="utf-8"></script>
-	<script src="js/tag-it.js" type="text/javascript" charset="utf-8"></script>
-
-	<script>
-	$(document).ready(function(){
-		$("#mytags").tagit({
-			availableTags: ["c++", "java", "php", "coldfusion", "javascript", "asp", "ruby", "python", "c", "scala", "groovy", "haskell", "perl"]
-		});
-	});
-	</script>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tag-it examples</title>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="css/master.css">
+    <link rel="stylesheet" href="css/jquery.tagit.css">
+    <link rel="stylesheet" href="css/tagit.ui-zendesk.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"></script>
+    <script src="js/tag-it.js"></script>
 </head>
 <body>
-
-<div id="content">
-   	<form class="myform">
-		<div class="line">
-			<p><strong>Tag it!</strong> ~ Tag editor and suggestions</p>
-			<p>After looking for a jQuery plugin for handling a 'tag suggestion' form field, in much the same way ZenDesk.com does, I ended up developing a customization of jQuery UI that does the same interaction.</p>
-		</div>
-		<div class="line">
-			<label for="tags">Tags</label>
-			<ul id="mytags"></ul>
-		</div>
-		<div class="line">
-			<p>Built with <a href="http://jquery.com/" target="_blank">jQuery</a> and <a href="http://jqueryui.com/" target="_blank">jQueryUI</a>.</p>
-			<p>By <a href="http://levycarneiro.com/">Levy Carneiro Jr</a></p>
-		</div>
-	</form>
-</div>
-
+<main id="content">
+    <h1>Tag-it</h1>
+    <p>A tag editor inspired by Zendesk.com. Values below demonstrate ordinary form
+    serialization; submission is shown here and does not navigate or send data.</p>
+    <form class="myform" id="examples">
+        <div class="line">
+            <label for="tag-editor">Preloaded tags and autocomplete</label>
+            <ul id="mytags"><li>javascript</li></ul>
+        </div>
+        <div class="line">
+            <label for="single-tags">Existing single-field input</label>
+            <input id="single-tags" name="topics" value="one,two">
+        </div>
+        <div class="line">
+            <label for="space-editor">Spaces and remove confirmation</label>
+            <ul id="space-tags"></ul>
+        </div>
+        <button type="submit">Show form values</button>
+        <button type="button" id="clear-tags">Clear the first editor</button>
+    </form>
+    <h2>Submitted values</h2>
+    <pre id="form-values" aria-live="polite"></pre>
+    <h2>Tag notifications</h2>
+    <pre id="events" aria-live="polite"></pre>
+    <p>See the <a href="README">API documentation</a> and
+    <a href="tests/tag-it.html">browser behavior tests</a>.</p>
+</main>
+<script>
+$(function() {
+    var suggestions = ["javascript", "python", "ruby", "two words"];
+    $("#mytags").tagit({
+        availableTags: suggestions,
+        startingTags: ["python"],
+        name: "labels[]",
+        minLength: 0,
+        delay: 0,
+        onTagAdded: function(event, tag) { $("#events").append(document.createTextNode("Added: " + $(this).tagit("tagLabel", tag) + "\n")); },
+        onTagRemoved: function(event, tag) { $("#events").append(document.createTextNode("Removed: " + $(this).tagit("tagLabel", tag) + "\n")); }
+    });
+    $("#mytags .tagit-input").attr({id: "tag-editor", "aria-label": "Tags"});
+    $("#single-tags").tagit({availableTags: suggestions, autocomplete: {delay: 0}});
+    $("#single-tags").next("ul").find(".tagit-input").attr("aria-label", "Single-field tags");
+    $("#space-tags").tagit({allowSpaces: true, removeConfirmation: true, initial: ["two words"]});
+    $("#space-tags .tagit-input").attr({id: "space-editor", "aria-label": "Tags with spaces"});
+    $("#clear-tags").on("click", function() { $("#mytags").tagit("removeAll"); });
+    $("#examples").on("submit", function(event) {
+        event.preventDefault();
+        $("#form-values").text(JSON.stringify($(this).serializeArray(), null, 2));
+    });
+});
+</script>
 </body>
 </html>

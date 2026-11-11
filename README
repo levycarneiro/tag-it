@@ -1,7 +1,129 @@
-After looking for a jQuery plugin for handling a 'tag suggestion' form field, in much the same way ZenDesk.com does, I ended up developing a customization of jQuery UI that does the same interaction.
+# Tag-it: a jQuery UI tag editor
 
-Check the example.html for a demo.
+Tag-it was inspired by the tag suggestion field at Zendesk.com. It supports
+editable lists, autocomplete, preloaded tags and ordinary HTML form submission.
+See [example.html](example.html) for a working example and [tests/tag-it.html](tests/tag-it.html)
+for the browser behavior tests.
 
-== License
+## Dependencies
 
-tag-it is released under the MIT license.
+Use jQuery 3.7.1 and jQuery UI 1.14.1, including widget, autocomplete, menu,
+position and their dependencies. Load a jQuery UI theme, then css/jquery.tagit.css
+and js/tag-it.js. The example and tests use pinned HTTPS CDN URLs; applications
+can serve their own reviewed copies. The historical bundled jQuery 1.4.2/UI 1.8
+files are unchanged and are not loaded by the maintained example or tests.
+No new bundled libraries, images, fonts or effects are required.
+
+The optional css/tagit.ui-zendesk.css preserves the original Zendesk-like styling.
+The historical css/jquery-ui/jquery.ui.autocomplete.custom.css is retained for
+existing consumers; use the new base CSS with a current jQuery UI theme.
+
+## Basic usage
+
+    $("#mytags").tagit({
+        availableTags: ["javascript", "python", "ruby"],
+        startingTags: ["python"],
+        itemName: "article",
+        fieldName: "topics"
+    });
+
+    <ul id="mytags"><li>Existing tag</li></ul>
+
+Each tag normally submits a hidden input named item[tags][]. itemName and
+fieldName change that to itemName[fieldName][]. The name option overrides the
+complete generated name, for example name: "labels[]". Values and names are
+assigned through DOM properties: quotes, angle brackets and ampersands stay data.
+Markup in an existing list item is read as text, never as executable tag HTML.
+Multiple elements initialized together have independent state and form fields.
+
+initial and startingTags both accept arrays; these aliases are added after
+existing list and input values, in that order. Blank and duplicate tags are
+ignored. Tags are trimmed. Matching is case sensitive unless caseSensitive is
+false. Changing that option does not rewrite existing tags.
+
+## Single-field forms
+
+    <input id="topics" name="topics" value="one,two">
+    <script>$("#topics").tagit();</script>
+
+An input host keeps its original name and becomes the single field. It is hidden
+while the editor is active and its current edited value remains after destroy.
+Alternatively, initialize a list with singleField: true. A hidden input named
+fieldName is then created (itemName is ignored), unless singleFieldNode supplies
+one existing input. An external singleFieldNode retains its existing name and
+visibility, and an externally disabled field stays excluded from submission.
+Values from the field and list are combined before initial and
+startingTags. Updates preserve order and do not depend on hidden-field parsing.
+
+singleFieldDelimiter defaults to a comma and must be a nonempty string.
+Single-field values cannot contain that delimiter: createTag rejects them rather
+than silently changing a tag's meaning on the next load. Rejected typed input stays
+available for correction. Use one input per tag
+when arbitrary delimiters must be part of a tag. Structural singleField,
+singleFieldNode and singleFieldDelimiter options require destroy/reinitialization.
+
+## Editing and autocomplete
+
+Enter, comma, space, Tab with nonempty input, blur and form submission commit
+pending input. allowSpaces: true leaves spaces inside tags; otherwise wrap a
+multiword tag in double quotes. Backspace with an empty input removes the last
+tag. removeConfirmation: true requires two presses. IME composition is left to
+the browser. A focused autocomplete item handles Enter/Tab before free-text
+creation. Removing a tag updates submitted values immediately, even during its
+optional fade animation; animate: false disables the animation.
+
+availableTags accepts strings or label/value objects and uses substring suggestions
+excluding assigned values. tagSource accepts a jQuery UI source function or URL.
+For complete autocomplete control, pass an autocomplete object:
+
+    $("#mytags").tagit({
+        autocomplete: {
+            source: function(request, respond) { respond(["result"]); },
+            minLength: 0,
+            delay: 0,
+            select: function(event, ui) { return ui.item.value !== "blocked"; }
+        }
+    });
+
+Autocomplete options can also be passed at the top level, as in minLength: 0.
+Nested autocomplete options win; an explicit source wins over tagSource and
+availableTags. Plugin options are not forwarded, and the widget create lifecycle
+callback is distinct from autocomplete.create. Options supplied by the caller
+are never mutated. A custom select callback runs with the input as this and may
+return false to cancel; accepted selections still create exactly one tag and
+clear the editor. Mouse selection never deletes an unrelated last tag. Other
+jQuery UI autocomplete callbacks retain their ordinary behavior.
+
+Use the widget option method to update callbacks, names, autocomplete settings,
+tabIndex or disabled. Initial tag arrays are initialization-only. Disabling the
+widget disables generated form fields and its editor. An initially disabled
+input host remains disabled. Programmatic createTag/removeTag remain available.
+
+## Methods and notifications
+
+- tagit("assignedTags") returns the ordered tag strings.
+- tagit("createTag", value, additionalClass) adds a string or number; rejects blank,
+  duplicate, null, object or unrepresentable single-field values with false.
+  additionalClass adds presentation classes; internal removal/input classes are reserved.
+- tagit("tagLabel", tag) reads a tag's text.
+- tagit("removeTag", tag, animate) removes an owned tag. Passing false suppresses
+  animation; removing a foreign or already removed tag returns false.
+- tagit("removeAll") removes each tag once.
+- tagit("destroy") removes this widget's handlers, menu and generated fields.
+  List hosts restore their original markup; input hosts retain their edited value
+  and regain their original display/disabled state. A new widget can then be created.
+
+onTagAdded and onTagRemoved receive (event, tag), where tag is a jQuery object.
+They run after the ordered value/form state is updated; removal notification is
+before the optional animation finishes. Initial additions notify only after the
+editor is ready. onTagClicked receives the click or keyboard event and tag.
+Callbacks are notifications, not veto hooks; use autocomplete.select to veto a
+suggestion. Close controls and clickable labels support keyboard activation.
+
+## License and attribution
+
+Released under the [MIT license](LICENSE), copyright 2011 Levy Carneiro Jr.
+Original contributors include Levy Carneiro Jr., Martin Rehfeld, Tobias Schmidt,
+Skylar Challand and Alex Ehlke. This maintenance update incorporates the intents
+of PRs by glacialspring, jamesarosen, iamedu, spint, christopherstott and fourcolors.
+Their exact commit attribution belongs in the integration commit metadata.
